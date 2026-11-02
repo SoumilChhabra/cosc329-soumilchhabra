@@ -2,6 +2,8 @@
 
 COSC 329: Learning Analytics, Course Project (Option 2: At-Risk Prediction, 1-person)
 
+**Author:** Soumil Chhabra (Student No. 66464330)
+
 ## Overview
 
 This project predicts which students are **at risk of failing or withdrawing** from an online course, using only data available up to a simulated **midterm cut-off**. It uses the [Open University Learning Analytics Dataset (OULAD)](https://www.kaggle.com/datasets/anlgrbz/student-demographics-online-education-dataoulad), which contains demographic, engagement (VLE clickstream), and assessment data for students across several courses and presentations.
