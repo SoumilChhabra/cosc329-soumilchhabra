@@ -1,7 +1,23 @@
-pandas
-numpy
-scikit-learn
-imbalanced-learn
-xgboost
-matplotlib
-seaborn
+# Tested with Python 3.13 on macOS. The pinned versions are the ones the results
+# in results/ were produced with.
+
+# Core pipeline (src/)
+pandas==3.1.2
+numpy==2.5.5
+scipy==1.18.1
+scikit-learn==1.9.1
+imbalanced-learn==0.14.2
+xgboost==3.4.1
+shap==0.54.1
+joblib==1.6.0
+matplotlib==3.11.2
+seaborn==0.13.2
+
+# Tests (tests/)
+pytest
+
+# Notebooks (notebooks/)
+jupyter==1.1.1
+
+# Presentation build scripts only (presentation/), not needed to reproduce results
+pillow==13.0.0

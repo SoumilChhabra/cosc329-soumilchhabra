@@ -1,0 +1,64 @@
+== baselines
+  wrote results/baselines_folds.csv (1000 rows)
+  wrote results/baselines_summary.csv (4 rows)
+   done in 97s
+== generalization
+  held out module AAA
+  held out module BBB
+  held out module CCC
+  held out module DDD
+  held out module EEE
+  held out module FFF
+  held out module GGG
+  wrote results/generalization.csv (40 rows)
+   done in 193s
+== explain
+  wrote results/shap_importance.csv (43 rows)
+  wrote results/shap_group_importance.csv (4 rows)
+   done in 2s
+== fairness
+  wrote results/fairness.csv (34 rows)
+   done in 17s
+== main
+  wrote results/main_folds.csv (1250 rows)
+  wrote results/main_summary.csv (5 rows)
+  wrote results/main_oof_trial0.csv (24612 rows)
+  wrote results/main_wilcoxon.csv (20 rows)
+   done in 2881s
+== threshold
+  wrote results/threshold_pr_curve.csv (24547 rows)
+  wrote results/threshold_table.csv (17 rows)
+   done in 0s
+== ablation
+  All features (43 features)
+  Demographics only (9 features)
+  Engagement only (17 features)
+  Forum only (4 features)
+  Assessment only (13 features)
+  All except Demographics (34 features)
+  All except Engagement (26 features)
+  All except Forum (39 features)
+  All except Assessment (30 features)
+  wrote results/ablation_folds.csv (1350 rows)
+  wrote results/ablation_summary.csv (27 rows)
+   done in 1411s
+== imbalance
+  smote
+  none
+  weight
+  wrote results/imbalance_folds.csv (600 rows)
+  wrote results/imbalance_summary.csv (12 rows)
+   done in 1727s
+== sweep
+  cut-off 10%: n=27800, at-risk=0.447
+  cut-off 20%: n=26737, at-risk=0.425
+  cut-off 30%: n=25912, at-risk=0.406
+  cut-off 40%: n=25245, at-risk=0.391
+  cut-off 50%: n=24612, at-risk=0.375
+  cut-off 60%: n=23950, at-risk=0.358
+  cut-off 75%: n=23162, at-risk=0.336
+  wrote results/sweep_folds.csv (1750 rows)
+  wrote results/sweep_summary.csv (35 rows)
+  wrote results/sweep_population.csv (7 rows)
+  wrote results/sweep_inclusion_check.csv (2 rows)
+   done in 10152s

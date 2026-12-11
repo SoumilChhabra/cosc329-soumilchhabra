@@ -1,0 +1,58 @@
+{
+  "roc_auc": {
+    "metric": "roc_auc",
+    "friedman_chi2": 100.0,
+    "p_value": 9.836624224615988e-21,
+    "n_blocks": 25,
+    "cd": 1.2199986885238854,
+    "avg_ranks": {
+      "XGBoost": 1.0,
+      "Random Forest": 2.0,
+      "Logistic Regression": 3.0,
+      "SVM": 4.0,
+      "Naive Bayes": 5.0
+    }
+  },
+  "f1": {
+    "metric": "f1",
+    "friedman_chi2": 96.80000000000007,
+    "p_value": 4.719261304542972e-20,
+    "n_blocks": 25,
+    "cd": 1.2199986885238854,
+    "avg_ranks": {
+      "SVM": 1.0,
+      "Random Forest": 2.2,
+      "XGBoost": 2.8,
+      "Logistic Regression": 4.0,
+      "Naive Bayes": 5.0
+    }
+  },
+  "recall": {
+    "metric": "recall",
+    "friedman_chi2": 100.0,
+    "p_value": 9.836624224615988e-21,
+    "n_blocks": 25,
+    "cd": 1.2199986885238854,
+    "avg_ranks": {
+      "Logistic Regression": 1.0,
+      "SVM": 2.0,
+      "Random Forest": 3.0,
+      "XGBoost": 4.0,
+      "Naive Bayes": 5.0
+    }
+  },
+  "precision": {
+    "metric": "precision",
+    "friedman_chi2": 100.0,
+    "p_value": 9.836624224615988e-21,
+    "n_blocks": 25,
+    "cd": 1.2199986885238854,
+    "avg_ranks": {
+      "XGBoost": 1.0,
+      "Random Forest": 2.0,
+      "SVM": 3.0,
+      "Logistic Regression": 4.0,
+      "Naive Bayes": 5.0
+    }
+  }
+}
