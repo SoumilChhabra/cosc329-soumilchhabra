@@ -1,0 +1,13 @@
+policy,group,threshold
+equal_fpr,0-20% (most deprived),0.5997528586054534
+equal_fpr,20-40%,0.5039597591655843
+equal_fpr,40-60%,0.49756922924392677
+equal_fpr,60-80%,0.4752326286158336
+equal_fpr,80-100% (least deprived),0.402468076877758
+equal_fpr,Unknown,0.3768866133002442
+equal_recall,0-20% (most deprived),0.5823423504131502
+equal_recall,20-40%,0.5362657739087229
+equal_recall,40-60%,0.48611688900314753
+equal_recall,60-80%,0.440349183019642
+equal_recall,80-100% (least deprived),0.4149953664022712
+equal_recall,Unknown,0.3071825792569499

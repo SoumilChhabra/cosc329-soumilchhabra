@@ -16,6 +16,8 @@ Stages:
     explain         SHAP values for XGBoost on a held-out split
     fairness        subgroup error rates, with and without demographic features
     threshold       precision/recall trade-off for the best model
+    mitigation      per-group thresholds that equalise false alarms or recall
+                    across deprivation (IMD) bands; needs the main stage
 """
 import json
 import os
@@ -33,7 +35,7 @@ import shap
 from sklearn.metrics import precision_recall_curve
 from sklearn.model_selection import train_test_split
 
-from .config import (BASE_SEED, CUTOFFS, LABEL, MODEL_NAMES, N_TRIALS, N_TRIALS_SECONDARY,
+from .config import (BASE_SEED, CUTOFFS, KEYS, LABEL, MODEL_NAMES, N_TRIALS, N_TRIALS_SECONDARY,
                      QUICK, RESULTS_DIR)
 from .evaluate import (friedman_nemenyi, metrics, pairwise_wilcoxon, run_cv, scores_of,
                        splits, summarize)
@@ -253,11 +255,75 @@ def stage_threshold():
     _save(pd.DataFrame(rows), "threshold_table.csv")
 
 
+def _rates(y, p):
+    tp, fp = int(((y == 1) & (p == 1)).sum()), int(((y == 0) & (p == 1)).sum())
+    fn, tn = int(((y == 1) & (p == 0)).sum()), int(((y == 0) & (p == 0)).sum())
+    return {"n": len(y), "flag_rate": p.mean(), "recall": tp / max(tp + fn, 1),
+            "precision": tp / max(tp + fp, 1), "false_positive_rate": fp / max(fp + tn, 1),
+            "missed_at_risk": fn, "false_alarms": fp}
+
+
+def stage_mitigation():
+    """Group-specific thresholds for the IMD (deprivation) bands.
+
+    Policies: one threshold of 0.5 for everyone; per-band thresholds that give
+    every band the overall false-positive rate (equal false alarms); and per-band
+    thresholds that give every band the overall recall (equal opportunity).
+    Thresholds are cross-fitted: chosen on one half of the students and applied
+    to the other half, then swapped, so the result is not tuned on its own data."""
+    df = build_features(0.5).reset_index(drop=True)
+    oof = pd.read_csv(R / "main_oof_trial0.csv")
+    m = df[KEYS + ["gender", "age_band", "highest_education", "imd_band", "disability_raw"]].merge(
+        oof[KEYS + [LABEL, f"score::{BEST}"]], on=KEYS)
+    group = _subgroups(m)["IMD band (deprivation)"].fillna("Unknown").astype(str).to_numpy()
+    y, s = m[LABEL].to_numpy(), m[f"score::{BEST}"].to_numpy()
+
+    rng = np.random.default_rng(BASE_SEED)
+    ids = m["id_student"].unique()
+    half_a = set(rng.choice(ids, len(ids) // 2, replace=False))
+    in_a = m["id_student"].isin(half_a).to_numpy()
+
+    def thresholds(fit, policy):
+        base = s[fit] >= 0.5
+        target_fpr = base[y[fit] == 0].mean()
+        target_rec = base[y[fit] == 1].mean()
+        out = {}
+        for g in np.unique(group):
+            gm = fit & (group == g)
+            if policy == "equal_fpr":
+                out[g] = np.quantile(s[gm & (y == 0)], 1 - target_fpr)
+            else:
+                out[g] = np.quantile(s[gm & (y == 1)], 1 - target_rec)
+        return out
+
+    preds = {"single_0.5": (s >= 0.5).astype(int)}
+    used = []
+    for policy in ("equal_fpr", "equal_recall"):
+        p = np.zeros(len(m), dtype=int)
+        for fit, apply in ((in_a, ~in_a), (~in_a, in_a)):
+            th = thresholds(fit, policy)
+            for g, t in th.items():
+                sel = apply & (group == g)
+                p[sel] = (s[sel] >= t).astype(int)
+                used.append({"policy": policy, "group": g, "threshold": t})
+        preds[policy] = p
+
+    rows = []
+    for policy, p in preds.items():
+        rows.append({"policy": policy, "group": "All students", **_rates(y, p)})
+        for g in np.unique(group):
+            gm = group == g
+            rows.append({"policy": policy, "group": g, **_rates(y[gm], p[gm])})
+    _save(pd.DataFrame(rows), "mitigation.csv")
+    _save(pd.DataFrame(used).groupby(["policy", "group"], as_index=False)["threshold"].mean(),
+          "mitigation_thresholds.csv")
+
+
 STAGES = {
     "main": stage_main, "baselines": stage_baselines, "sweep": stage_sweep,
     "ablation": stage_ablation, "imbalance": stage_imbalance,
     "generalization": stage_generalization, "explain": stage_explain,
-    "fairness": stage_fairness, "threshold": stage_threshold,
+    "fairness": stage_fairness, "threshold": stage_threshold, "mitigation": stage_mitigation,
 }
 
 if __name__ == "__main__":
