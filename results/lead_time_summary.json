@@ -1,0 +1,24 @@
+{
+  "threshold": 0.5,
+  "cutoffs": [
+    0.1,
+    0.2,
+    0.3,
+    0.4,
+    0.5,
+    0.6,
+    0.75
+  ],
+  "withdrawn_total": 10156,
+  "withdrawn_before_first_cutoff": 4878,
+  "withdrawn_seen": 5278,
+  "withdrawn_flagged_before_leaving": 4238,
+  "withdrawn_flagged_share": 0.8029556650246306,
+  "lead_days_median": 64.0,
+  "lead_days_q1": 23.0,
+  "lead_days_q3": 119.0,
+  "lead_share_of_course_median": 0.2524624281129857,
+  "fail_flagged_share": 0.9141113003975014,
+  "fail_first_flag_share_of_course_median": 0.10037174721189591,
+  "pass_ever_flagged_share": 0.31693207669808254
+}

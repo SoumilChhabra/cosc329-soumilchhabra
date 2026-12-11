@@ -6,7 +6,8 @@ Setting the environment variable ``MIDAS_QUICK=1`` (or passing ``--quick`` to
 ``python -m src.run_experiments``, which sets it) switches to a reduced protocol
 of 1 trial x 5 folds and three cut-offs. It writes to ``results/quick/`` so the
 full results are never overwritten. A full run takes several hours; quick mode
-reproduces every table, at lower precision, in roughly 10-20 minutes.
+reproduces every table, at lower precision, in about 22 minutes on an
+8-core laptop; the main model comparison alone (`--quick main`) takes about 2.
 """
 import os
 from pathlib import Path

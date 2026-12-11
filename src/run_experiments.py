@@ -3,7 +3,7 @@
 Usage:
     python -m src.run_experiments              # all stages (several hours)
     python -m src.run_experiments main sweep   # selected stages
-    python -m src.run_experiments --quick      # 1 trial x 5 folds, ~10-20 min,
+    python -m src.run_experiments --quick      # 1 trial x 5 folds, ~22 min (main: ~2),
                                                # written to results/quick/
 
 Stages:
