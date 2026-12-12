@@ -1,86 +1,174 @@
 # MIDAS: Midpoint Identification of Disengaged At-risk Students
 
 COSC 329: Learning Analytics, Course Project (Option 2: At-Risk Prediction, 1-person)
+**Author:** Soumil Chhabra (Student No. 66464330) · [About me](https://soumilchhabra.github.io/cosc329-soumilchhabra/about/)
 
-**Author:** Soumil Chhabra (Student No. 66464330)
+> **Halfway through an online course, can we tell which students are going to fail or drop out, early enough for someone to help them?**
+>
+> MIDAS answers this with the Open University's public data on 32,593 students. At the midpoint it
+> identifies at-risk students with ROC-AUC **0.905**. It flags 80% of students who later withdraw,
+> a median of **64 days** before they leave.
 
-MIDAS predicts which students in an online course will **fail or withdraw**, using only the
-data available up to a point partway through the course (the main analysis uses the midpoint).
-It uses the Open University Learning Analytics Dataset (OULAD): 32,593 enrolments over 22 course
-presentations, with demographics, 10.6M rows of VLE clickstream, and assessment records.
+**Try the advisor page:** **[soumilchhabra.github.io/cosc329-soumilchhabra/advisor](https://soumilchhabra.github.io/cosc329-soumilchhabra/advisor/)**. No install needed.
 
-## Results at a glance
+---
 
-At the course midpoint, 24,612 students are still enrolled and 37.5% of them go on to fail or
-withdraw. Every number below comes from `results/`.
+**How to read this README.** It goes in order: the problem → how MIDAS works → what it found → how to run it.
+Some work goes beyond the original project plan. Each such item is tagged **`EXTENSION`**, and all of
+them are collected in [Beyond the plan](#4-beyond-the-plan-extensions).
+
+1. [The problem](#1-the-problem)
+2. [How MIDAS works](#2-how-midas-works)
+3. [What it found](#3-what-it-found)
+4. [Beyond the plan (extensions)](#4-beyond-the-plan-extensions)
+5. [Run it yourself](#5-run-it-yourself)
+6. [How it is tested](#6-how-it-is-tested)
+7. [Limitations](#7-limitations)
+8. [Plan vs delivery checklist](#8-plan-vs-delivery-checklist)
+9. [Repository map](#9-repository-map)
+
+---
+
+## 1. The problem
+
+In online courses many students quietly disengage, and by the time they fail or withdraw it is too
+late to help. An instructor or advisor needs a short list, **during** the course, of students who are
+likely to struggle.
+
+**Research question:** How accurately can standard classifiers identify at-risk students early in a
+course, and which kinds of features (engagement, forum interaction, assessment, demographics) matter most?
+
+**Data:** the [Open University Learning Analytics Dataset (OULAD)](https://archive.ics.uci.edu/dataset/349/open+university+learning+analytics+dataset).
+It covers 32,593 enrolments across 7 modules and 22 course presentations (2013–2014), with:
+- student demographics,
+- 10.6 million rows of daily clicks in the online learning environment (the VLE),
+- assessment submissions and scores.
+
+**What "at risk" means here:** a student whose final result is **Fail or Withdrawn** (label `1`).
+**Pass or Distinction** is label `0`.
+
+## 2. How MIDAS works
+
+```mermaid
+flowchart LR
+  A["OULAD<br/>7 tables"] --> B["Cut-off<br/>(course midpoint)"]
+  B --> C["43 features<br/>per student"]
+  C --> D["5 classifiers<br/>+ SMOTE"]
+  D --> E["25 × 10-fold<br/>cross-validation"]
+  E --> F["Scores, reasons,<br/>advisor page"]
+```
+
+1. **Pretend we are at the midpoint.** For each course presentation, MIDAS picks a cut-off day:
+   50% of the course length. It uses **only data from before that day**. Students who already
+   withdrew before the cut-off are left out, because there is nobody left to help. That leaves
+   24,612 students, 37.5% of them at risk.
+   ![Cut-off timeline](results/figures/method_cutoff_timeline.png)
+2. **Describe each student with 43 features** in four groups:
+   - Engagement (17): clicks, active days, recent activity, trend.
+   - Forum (4).
+   - Assessment (13): submitted, missed, late, scores.
+   - Demographics (9).
+
+   Every choice is explained in [`docs/feature_engineering.md`](docs/feature_engineering.md).
+3. **Train five classifiers:** Random Forest, XGBoost, Logistic Regression, SVM and Naive Bayes.
+   The classes are unbalanced, so **SMOTE** creates synthetic at-risk examples. It runs inside the
+   training folds only, so the test data stays untouched.
+4. **Evaluate fairly:** 10-fold stratified cross-validation, repeated 25 times. The same student never
+   appears in both train and test. Precision, recall, F1 and ROC-AUC are reported as mean ± SD.
+
+## 3. What it found
+
+Every number below comes from the files in [`results/`](results/).
 
 | | Value |
 |---|---|
 | Best model, ROC-AUC (XGBoost, 25 trials × 10-fold CV) | **0.905 ± 0.006** |
 | F1 / precision / recall (XGBoost, threshold 0.5) | 0.771 / 0.837 / 0.716 |
-| Best simple rule ("missed an assessment OR fewer than half the median clicks"), F1 / AUC | 0.697 / 0.824 |
-| ROC-AUC at 20% of the course (day ~52) | 0.826 |
-| Trained on 2013, tested on 2014 | 0.886 |
-| Withdrawing students flagged before they left / median warning | **80% / 64 days** |
 
 ![Model comparison](results/figures/results_model_comparison.png)
 
-Main findings:
+- **All four strong models perform almost the same.** XGBoost, Random Forest, Logistic Regression and
+  SVM are within 0.012 AUC of each other; Naive Bayes trails at 0.845. XGBoost ranks first on AUC in
+  all 25 trials. Logistic Regression has the best recall (0.777).
+- **Assessment behaviour carries most of the signal.** The top features are:
+  - the share of coursework missed,
+  - days since the student last logged in,
+  - the weighted coursework score.
+- **Rebalancing barely matters.** SMOTE, class weights and no rebalancing give the same AUC (0.904–0.905).
+- **Excluding students who already left matters a lot.** Keeping them in raises AUC to 0.948, because
+  they are trivially easy to "predict". This would overstate how well the model works, so all reported
+  results exclude them.
 
-- **Assessment behaviour carries most of the signal.** Removing the assessment features costs
-  0.05 AUC; removing forum or demographic features costs almost nothing (≤ 0.002).
-  The top SHAP features are the share of coursework missed, days since last login and the
-  weighted coursework score.
-- **Useful predictions come early.** ROC-AUC rises from 0.78 at 10% of the course to 0.94 at 75%.
-  ![Cut-off sweep](results/figures/results_cutoff_sweep.png)
-- **XGBoost ranks first on ROC-AUC in all 25 trials** (Friedman p < 10⁻²⁰), but the top four
-  models are within 0.012 of each other. Logistic Regression has the best recall (0.777).
-- **Rebalancing barely matters.** SMOTE, class weights and no rebalancing give the same AUC
-  (0.904–0.905); class weights give the best F1 (0.776).
-- **Errors are uneven across deprivation bands.** With one threshold, the false-alarm rate is
-  13.5% in the most deprived IMD band and 5.3% in the least. Per-band thresholds bring both to
-  about 8.3% with overall recall unchanged (71.6%).
-- **Excluding students who already withdrew matters.** Including them raises AUC to 0.948,
-  because they are trivially easy to "predict". All reported results exclude them.
+The extensions below explain *why* the model works, *how early* it works, and *for whom* it works less well.
 
-## Research question
+---
 
-How accurately can standard classifiers identify at-risk students early in a course, and which
-kinds of features (engagement, forum interaction, assessment, demographics) matter most?
+## 4. Beyond the plan (extensions)
 
-**Label:** `1` = at risk (`final_result` is Fail or Withdrawn), `0` = Pass or Distinction.
+These were not in the original project plan. Each one is tagged **`EXTENSION`**.
 
-## Planned features and where they are delivered
+### `EXTENSION` Interactive advisor page
 
-Everything in the original plan is complete. Items below the line were added beyond the plan.
+**[Open it live](https://soumilchhabra.github.io/cosc329-soumilchhabra/advisor/)**, or see
+[run locally](#advisor-page-locally).
 
-| Feature | Status | Code | Result / evidence |
-|---|---|---|---|
-| Midterm cut-off (no data on or after it) | Done | `src/features.py` | `tests/test_features.py` leakage test |
-| Engagement features (17) | Done | `src/features.py` | `docs/feature_engineering.md` |
-| Forum features (4) | Done | `src/features.py` | ablation: `results/ablation_summary.csv` |
-| Assessment features (13) | Done | `src/features.py` | SHAP: `results/shap_importance.csv` |
-| Demographic features (9) | Done | `src/features.py` | fairness: `results/fairness.csv` |
-| SMOTE on training folds only | Done | `src/models.py` | `tests/test_pipeline.py` |
-| 5 classifiers (RF, XGBoost, LR, SVM, NB) | Done | `src/models.py` | `results/main_summary.csv` |
-| 10-fold stratified CV × 25 trials, mean ± SD of P, R, F1, ROC-AUC | Done | `src/evaluate.py` | `results/main_folds.csv`, `main_summary.csv` |
-| Notebooks and plots | Done | `notebooks/`, `src/plots.py` | `results/figures/` |
-| Presentation video | Done | `presentation/` | submitted separately |
-| *Statistical tests (Friedman, Nemenyi, Wilcoxon + Holm)* | Done | `src/evaluate.py` | `results/main_friedman.json`, `main_wilcoxon.csv` |
-| *Rule-based baselines* | Done | `src/run_experiments.py` | `results/baselines_summary.csv` |
-| *Cut-off sweep (10%–75%)* | Done | `src/run_experiments.py` | `results/sweep_summary.csv` |
-| *Feature-group ablation* | Done | `src/run_experiments.py` | `results/ablation_summary.csv` |
-| *Imbalance comparison (SMOTE / none / weights)* | Done | `src/run_experiments.py` | `results/imbalance_summary.csv` |
-| *Generalisation (2013 → 2014, leave-one-module-out)* | Done | `src/run_experiments.py` | `results/generalization.csv` |
-| *SHAP explanations* | Done | `src/run_experiments.py` | `results/shap_*.csv`, figures |
-| *Fairness audit and per-group threshold mitigation* | Done | `src/run_experiments.py` | `results/fairness.csv`, `mitigation.csv` |
-| *Threshold trade-off* | Done | `src/run_experiments.py` | `results/threshold_table.csv` |
-| *Lead time before withdrawal* | Done | `src/export_advisor.py` | `results/lead_time_summary.json` |
-| *Per-student risk report (terminal)* | Done | `src/demo.py` | run it, see below |
-| *Interactive advisor page* | Done | `advisor/` | open it, see below |
-| *Automated tests (38) and CI* | Done | `tests/`, `.github/workflows/` | `tests/README.md` |
+![Advisor page](docs/advisor_screenshot.png)
 
-## Setup
+The page shows the system the way an advisor would use it. Pick one of 200 sample students and drag
+the slider through the course. At each point MIDAS sees only the data up to that day and scores the
+student with a model that never trained on them. The page shows:
+- the risk score over time,
+- the top reasons for it,
+- **what-if** changes, such as "if they had submitted everything" or "if they logged in this week",
+- a **Reveal** button for the student's real outcome.
+
+### `EXTENSION` Lead time: how early is the warning?
+
+Of the students who withdrew while still enrolled at 10% of the course, **80% were flagged before
+they left**, a median of **64 days** earlier (middle half: 23–119 days). 91% of students who failed
+were flagged, usually by 10% of the course. Source:
+[`results/lead_time_summary.json`](results/lead_time_summary.json).
+
+### `EXTENSION` Cut-off sweep: how early can we predict?
+
+ROC-AUC rises from **0.78 at 10%** of the course to **0.83 at 20%** and **0.94 at 75%**. Useful
+predictions come long before the midpoint.
+![Cut-off sweep](results/figures/results_cutoff_sweep.png)
+
+### `EXTENSION` Feature-group ablation and SHAP explanations
+
+Removing the assessment features costs 0.05 AUC. Removing the forum or demographic features costs
+≤ 0.002. SHAP gives the same answer, and also explains individual students.
+![Ablation](results/figures/results_ablation.png)
+
+### `EXTENSION` Fairness audit and mitigation
+
+With one threshold for everyone, the false-alarm rate is **13.5%** in the most deprived band of the
+Index of Multiple Deprivation (IMD) and **5.3%** in the least deprived. Giving each band its own
+threshold brings both to about **8.3%**, and overall recall stays the same (71.6%). The thresholds
+are chosen on one half of the students and tested on the other.
+
+The trade-off: 121 more at-risk students in the most deprived band go unflagged.
+![Fairness](results/figures/results_fairness.png)
+
+### `EXTENSION` Other extra analyses
+
+| Analysis | Result | Source |
+|---|---|---|
+| Rule-based baselines | Best rule ("missed an assessment OR low clicks"): F1 0.697, AUC 0.824. The models beat it clearly. | `results/baselines_summary.csv` |
+| Statistical tests (Friedman, Nemenyi, Wilcoxon + Holm) | XGBoost ranks first on AUC (Friedman p < 10⁻²⁰) | `results/main_friedman.json` |
+| Imbalance handling (SMOTE / none / class weights) | Same AUC; class weights give the best F1 (0.776) | `results/imbalance_summary.csv` |
+| Generalisation | Trained on 2013 and tested on 2014: AUC 0.886. Leave one module out: 0.83–0.91. | `results/generalization.csv` |
+| Threshold trade-off | Precision and recall at every threshold | `results/threshold_table.csv` |
+| Per-student terminal report | `python -m src.demo` | `src/demo.py` |
+| Automated tests (38) + CI on every push | See [section 6](#6-how-it-is-tested) | `tests/` |
+| `--quick` mode | Reproduces the main table in about 2 minutes | `src/config.py` |
+
+---
+
+## 5. Run it yourself
+
+### Setup
 
 Tested with Python 3.13 on macOS.
 
@@ -92,12 +180,12 @@ source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-### Data
+### Get the data
 
-The raw data is not committed. Download OULAD from the
-[UCI Machine Learning Repository (dataset 349)](https://archive.ics.uci.edu/dataset/349/open+university+learning+analytics+dataset)
-(the [Kaggle copy](https://www.kaggle.com/datasets/anlgrbz/student-demographics-online-education-dataoulad)
-is identical) and put the seven CSVs in `data/raw/`:
+The raw data is not committed. Download OULAD from
+[UCI (dataset 349)](https://archive.ics.uci.edu/dataset/349/open+university+learning+analytics+dataset)
+or the identical [Kaggle copy](https://www.kaggle.com/datasets/anlgrbz/student-demographics-online-education-dataoulad).
+Put the seven CSVs in `data/raw/`:
 
 ```
 data/raw/
@@ -107,53 +195,99 @@ data/raw/
 └── vle.csv
 ```
 
-The first run aggregates `studentVle.csv` (10.6M rows) into `data/processed/`, which can take a few
+The first run condenses `studentVle.csv` (10.6M rows) into `data/processed/`. This takes a few
 minutes; later runs reuse it.
 
-## Running
+### Fastest path (about 3 minutes)
+
+```bash
+pytest                                       # 38 tests, ~40 s (works even without the data)
+python -m src.run_experiments --quick main   # 5-model comparison, ~2 min → results/quick/
+python -m src.demo                           # risk report for one student, ~10 s
+```
+
+### Everything
 
 | Command | What it does | Time* |
 |---|---|---|
-| `pytest` | All 38 tests (real-data tests skip if `data/raw/` is empty) | ~40 s |
-| `python -m src.run_experiments --quick main` | Main 5-model comparison, 1 trial × 5 folds → `results/quick/` | ~2 min |
 | `python -m src.run_experiments --quick` | Every stage at reduced size → `results/quick/` | ~22 min |
 | `python -m src.run_experiments` | Full protocol, all stages → `results/` | several hours |
 | `python -m src.run_experiments main fairness` | Selected stages only | varies |
 | `python -m src.plots` | Redraw every figure in `results/figures/` | ~10 s |
-| `python -m src.export_advisor` | Lead-time analysis and the advisor page's data | ~4 min |
-| `python -m src.demo` | Risk report for one held-out student at 25% and 50% | ~10 s |
+| `python -m src.export_advisor` | `EXTENSION` lead-time analysis + advisor page data | ~4 min |
 
-\*On an 8-core laptop. The quick mode reproduces the full main table to within 0.001 AUC.
+\*On an 8-core laptop. Quick mode reproduces the full main table to within 0.001 AUC.
 
-Stages of `run_experiments`: `main`, `baselines`, `sweep`, `ablation`, `imbalance`,
-`generalization`, `explain`, `fairness`, `threshold`, `mitigation` (`threshold` and `mitigation`
-read the output of `main`).
+Stages of `run_experiments`:
+- `main`: the planned 5-model comparison.
+- `EXTENSION` stages: `baselines`, `sweep`, `ablation`, `imbalance`, `generalization`, `explain`,
+  `fairness`, `threshold` and `mitigation`. `threshold` and `mitigation` read the output of `main`.
 
-The demo takes another student with
+To report on a different student:
 `python -m src.demo --student 123456 --module BBB --presentation 2014J --cutoff 0.25 0.5`.
 
-### Advisor page
-
-`advisor/` is a static page for 200 sample students (50 per final result). It shows each
-student's risk across the course, the reasons behind it, what-if changes, and finally their real
-outcome. To run it locally:
+### Advisor page locally
 
 ```bash
 cd advisor && python -m http.server 8000      # then open http://localhost:8000
 ```
 
-## Testing
+## 6. How it is tested
 
-38 pytest tests check the claims the method depends on: no leakage from after the cut-off,
-SMOTE applied to training folds only, no student in both train and test, the label mapping,
-reproducibility, hand-calculated feature values, and a model-quality test on the real data
-(XGBoost must reach ROC-AUC ≥ 0.88 and beat the best rule). 33 of them run on a synthetic
-OULAD-shaped dataset, so they need no download and run in CI on every push. The leakage test was
-itself checked by planting five different leaks in the feature code; each one makes it fail.
+38 pytest tests check the claims the method depends on:
+- **no leakage**: no data from after the cut-off reaches the features,
+- SMOTE touches training folds only,
+- no student appears in both train and test,
+- the label mapping,
+- reproducibility,
+- hand-calculated feature values,
+- a model-quality test on the real data: XGBoost must reach ROC-AUC ≥ 0.88 and beat the best rule.
+
+33 of the tests use a small synthetic dataset shaped like OULAD. They need no download and run in
+GitHub Actions on every push.
+
+To check that the leakage test really works, five different leaks were planted in the feature code
+one at a time. The test caught every one.
 
 Full testing criteria, test data and results: **[`tests/README.md`](tests/README.md)**.
 
-## Repository structure
+## 7. Limitations
+
+- **About half of all withdrawals happen before 10% of the course** (4,878 of 10,156). No
+  mid-course model can see them, so the lead-time figures apply only to students still enrolled at 10%.
+- **False alarms add up over time.** 32% of students who pass are flagged at some cut-off.
+- **Risk scores rank well but are not calibrated probabilities.** SMOTE pushes them upwards, so a
+  score of 0.7 does not mean a 70% chance.
+- **The statistical tests overstate significance.** The 25 trials reuse the same data, so they are not
+  independent. The ranking is consistent, but differences of 0.003 AUC mean nothing in practice.
+- **The secondary experiments use 5 trials** instead of 25 to keep compute reasonable.
+- **Per-group thresholds use a sensitive attribute** (deprivation band). They show the trade-off;
+  they are not a recommendation to deploy.
+- **The advisor page samples 50 students per outcome**, so it shows far more at-risk students than a
+  real course would.
+- Minor: on the cut-off sweep figure, the XGBoost and Random Forest labels overlap at 75%.
+
+## 8. Plan vs delivery checklist
+
+**Status: complete.** Every planned feature is implemented, run and tested. The final report is
+submitted separately.
+
+| Planned feature | Code | Evidence |
+|---|---|---|
+| Midterm cut-off (no data on or after it) | `src/features.py` | leakage test in `tests/test_features.py` |
+| Engagement features (17) | `src/features.py` | `docs/feature_engineering.md` |
+| Forum features (4) | `src/features.py` | `results/ablation_summary.csv` |
+| Assessment features (13) | `src/features.py` | `results/shap_importance.csv` |
+| Demographic features (9) | `src/features.py` | `results/fairness.csv` |
+| SMOTE on training folds only | `src/models.py` | `tests/test_pipeline.py` |
+| 5 classifiers (RF, XGBoost, LR, SVM, NB) | `src/models.py` | `results/main_summary.csv` |
+| 10-fold stratified CV × 25 trials, mean ± SD of P, R, F1, ROC-AUC | `src/evaluate.py` | `results/main_folds.csv`, `main_summary.csv` |
+| Notebooks and plots | `notebooks/`, `src/plots.py` | `results/figures/` |
+| Presentation video | `presentation/` | submitted separately |
+
+Everything else in this repository is an **`EXTENSION`** (see [Beyond the plan](#4-beyond-the-plan-extensions)).
+
+## 9. Repository map
 
 ```
 .
@@ -162,18 +296,18 @@ Full testing criteria, test data and results: **[`tests/README.md`](tests/README
 │   ├── data.py              # loading OULAD; daily click aggregation (cached)
 │   ├── features.py          # 43 features per student at a cut-off
 │   ├── models.py            # 5 classifier pipelines (impute, scale, SMOTE, model)
-│   ├── evaluate.py          # repeated grouped CV, metrics, Friedman / Wilcoxon
-│   ├── run_experiments.py   # the 10 experiment stages
-│   ├── export_advisor.py    # lead time + advisor page data
+│   ├── evaluate.py          # repeated grouped CV, metrics, statistical tests
+│   ├── run_experiments.py   # main comparison + EXTENSION stages
+│   ├── export_advisor.py    # EXTENSION: lead time + advisor page data
 │   ├── plots.py             # every figure
-│   └── demo.py              # per-student risk report
-├── tests/                   # pytest suite, synthetic OULAD, testing criteria
+│   └── demo.py              # EXTENSION: per-student risk report
+├── advisor/                 # EXTENSION: interactive advisor page (index.html + advisor.json)
+├── tests/                   # EXTENSION: pytest suite, synthetic OULAD, testing criteria
 ├── results/                 # per-fold and summary CSVs for every stage
 │   └── figures/             # EDA and results figures
 ├── notebooks/
 │   ├── 01_eda.ipynb         # outcomes, engagement over time, withdrawal timing
 │   └── 02_results.ipynb     # results walkthrough with figures
-├── advisor/                 # interactive advisor page (index.html + advisor.json)
 ├── docs/
 │   └── feature_engineering.md   # every design decision and rejected alternative
 ├── presentation/            # scripts that built the presentation video
@@ -181,27 +315,3 @@ Full testing criteria, test data and results: **[`tests/README.md`](tests/README
 ├── requirements.txt
 └── pytest.ini
 ```
-
-## Status and known issues
-
-**Status: complete.** All planned features and the extras above are implemented, run and
-tested. The final report is submitted separately.
-
-Known issues and limitations:
-
-- **About half of all withdrawals happen before 10% of the course** (4,878 of 10,156, many before
-  it starts). No mid-course model can see them, so the lead-time figures apply only to students
-  still enrolled at 10%.
-- **False alarms add up over time.** 32% of students who pass are flagged at some cut-off. An
-  advisor using MIDAS repeatedly should expect this.
-- **Risk scores rank well but are not calibrated probabilities** (SMOTE shifts them upwards).
-  A score of 0.7 should not be read as a 70% chance.
-- **The statistical tests overstate significance.** The 25 CV trials reuse the same data, so they
-  are not independent; the Wilcoxon p-values are therefore optimistic. The ranking is consistent
-  (XGBoost first on AUC in every trial), but differences of 0.003 AUC have no practical meaning.
-- **The secondary experiments use 5 trials** instead of 25 to keep compute reasonable.
-- **Per-group thresholds use a sensitive attribute** (deprivation band). They are reported as an
-  analysis of the trade-off, not as a recommendation to deploy.
-- **The advisor page's sample has 50 students per outcome**, so it shows far more at-risk students
-  than a real course would.
-- Minor: on the cut-off sweep figure, the labels for XGBoost and Random Forest overlap at 75%.

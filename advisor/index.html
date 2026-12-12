@@ -83,6 +83,10 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;white-sp
 .outcome+p{margin:6px 0 0;max-width:68ch}
 .gone{padding:28px 0;border-top:2px solid var(--ink);font-size:18px}
 .msg{padding:40px 0;color:var(--grey)}
+.nav{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;margin:0 0 18px;font-size:14px}
+.nav a{color:var(--ink);font-weight:600;text-decoration:none;min-height:32px;display:inline-flex;align-items:center;border-bottom:2px solid transparent}
+.nav a:hover,.nav a[aria-current=page]{border-bottom-color:var(--red)}
+.nav .brand{font-weight:800;font-stretch:112%;margin-right:auto}
 footer{border-top:1px solid var(--rule);font-size:14px;color:var(--grey)}
 footer p{max-width:85ch;margin:6px 0}
 @media(max-width:900px){main.wrap{grid-template-columns:minmax(0,1fr)}.list{max-height:300px}}
@@ -90,6 +94,7 @@ footer p{max-width:85ch;margin:6px 0}
 </style></head><body>
 
 <header class="band top"><div class="wrap">
+<nav class="nav" aria-label="Site"><span class="brand">MIDAS</span><a href="../advisor/" aria-current="page">Advisor view</a><a href="../about/">About the author</a><a href="https://github.com/SoumilChhabra/cosc329-soumilchhabra">Code on GitHub</a></nav>
 <h1>MIDAS advisor view</h1>
 <p class="sub">Choose a student and move through the course. At each point MIDAS only sees what had happened so far, scores the student with a model that never trained on them, and explains why. The real outcome stays hidden until you reveal it.</p>
 <div class="facts" id="facts"><div><b>…</b>loading results</div></div>
