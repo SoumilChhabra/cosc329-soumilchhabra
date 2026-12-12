@@ -87,6 +87,15 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;white-sp
 .nav a{color:var(--ink);font-weight:600;text-decoration:none;min-height:32px;display:inline-flex;align-items:center;border-bottom:2px solid transparent}
 .nav a:hover,.nav a[aria-current=page]{border-bottom-color:var(--red)}
 .nav .brand{font-weight:800;font-stretch:112%;margin-right:auto}
+.lede{margin:12px 0 0;max-width:68ch;font-size:18px}
+.steps{list-style:none;counter-reset:st;margin:22px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:0 20px;border-top:2px solid var(--ink)}
+.steps li{counter-increment:st;padding:12px 0 12px 40px;position:relative;font-size:15px;color:var(--grey);border-bottom:1px solid var(--rule)}
+.steps li::before{content:counter(st);position:absolute;left:0;top:10px;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);font-weight:800;display:grid;place-items:center;font-size:14px}
+.steps li b{display:block;color:var(--ink);font-size:16px}
+.steps .r{color:var(--red);font-weight:700}
+.factlbl{margin:26px 0 0;font-size:14px;font-weight:700}
+.factlbl+.facts{margin-top:6px}
+footer a{color:inherit}
 footer{border-top:1px solid var(--rule);font-size:14px;color:var(--grey)}
 footer p{max-width:85ch;margin:6px 0}
 @media(max-width:900px){main.wrap{grid-template-columns:minmax(0,1fr)}.list{max-height:300px}}
@@ -94,9 +103,16 @@ footer p{max-width:85ch;margin:6px 0}
 </style></head><body>
 
 <header class="band top"><div class="wrap">
-<nav class="nav" aria-label="Site"><span class="brand">MIDAS</span><a href="../advisor/" aria-current="page">Advisor view</a><a href="https://github.com/SoumilChhabra/cosc329-soumilchhabra">Code on GitHub</a></nav>
+<nav class="nav" aria-label="Site"><span class="brand">MIDAS</span><a href="https://github.com/SoumilChhabra/cosc329-soumilchhabra#readme">About the project</a><a href="https://github.com/SoumilChhabra/cosc329-soumilchhabra#3-what-it-found">Results</a><a href="https://github.com/SoumilChhabra/cosc329-soumilchhabra">Code on GitHub</a></nav>
 <h1>MIDAS advisor view</h1>
-<p class="sub">Choose a student and move through the course. At each point MIDAS only sees what had happened so far, scores the student with a model that never trained on them, and explains why. The real outcome stays hidden until you reveal it.</p>
+<p class="lede"><b>MIDAS</b> is an early-warning model. It predicts which students in an online course will <b>fail or withdraw</b>, while there is still time to help. On this page you play a student advisor. You watch MIDAS score real, anonymised students as their course goes on, see why it scored them that way, and then check whether it was right.</p>
+<ol class="steps" aria-label="How to use this page">
+<li><b>Pick a student</b>from the list. One student who later withdrew is already open.</li>
+<li><b>Drag the slider</b>through the course. MIDAS only sees what has happened up to that day.</li>
+<li><b>Read the score</b>At <span class="r">50% or more</span> the student is flagged for follow-up. Below it, the page shows why and lets you try what-ifs.</li>
+<li><b>Reveal the result</b>to see what really happened to the student.</li>
+</ol>
+<p class="factlbl">How well MIDAS warned across the whole dataset, not just the 200 students here:</p>
 <div class="facts" id="facts"><div><b>…</b>loading results</div></div>
 </div></header>
 
@@ -120,6 +136,7 @@ footer p{max-width:85ch;margin:6px 0}
 <footer class="band"><div class="wrap">
 <p>The 200 students are a random sample of OULAD enrolments, 50 for each final result, so this list has more at-risk students than a real course. Each risk score comes from XGBoost with SMOTE, trained in 5-fold cross-validation grouped by student, using only records dated before the cut-off. A score of 50% or more raises a flag. Scores rank students well (ROC-AUC 0.90 at mid-course) but are not calibrated probabilities.</p>
 <p>Reasons are SHAP values from the same fold's model. What-ifs re-score the same student with a few features changed. They show what the model is sensitive to, not what would really happen.</p>
+<p><b>Learn more:</b> <a href="https://github.com/SoumilChhabra/cosc329-soumilchhabra#readme">project overview</a> · <a href="https://github.com/SoumilChhabra/cosc329-soumilchhabra#3-what-it-found">main results</a> · <a href="https://github.com/SoumilChhabra/cosc329-soumilchhabra#4-beyond-the-plan-extensions">lead time and fairness</a> · <a href="https://github.com/SoumilChhabra/cosc329-soumilchhabra/tree/main/results">all result files</a> · <a href="https://archive.ics.uci.edu/dataset/349/open+university+learning+analytics+dataset">the dataset (OULAD)</a></p>
 </div></footer>
 
 <script>
