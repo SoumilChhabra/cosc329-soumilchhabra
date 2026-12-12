@@ -1,7 +1,7 @@
 # MIDAS: Midpoint Identification of Disengaged At-risk Students
 
 COSC 329: Learning Analytics, Course Project (Option 2: At-Risk Prediction, 1-person)
-**Author:** Soumil Chhabra (Student No. 66464330) · [About me](https://soumilchhabra.github.io/cosc329-soumilchhabra/about/)
+**Author:** Soumil Chhabra (Student No. 66464330) · [About me](#10-about-the-author)
 
 > **Halfway through an online course, can we tell which students are going to fail or drop out, early enough for someone to help them?**
 >
@@ -26,6 +26,7 @@ them are collected in [Beyond the plan](#4-beyond-the-plan-extensions).
 7. [Limitations](#7-limitations)
 8. [Plan vs delivery checklist](#8-plan-vs-delivery-checklist)
 9. [Repository map](#9-repository-map)
+10. [About the author](#10-about-the-author)
 
 ---
 
@@ -315,3 +316,18 @@ Everything else in this repository is an **`EXTENSION`** (see [Beyond the plan](
 ├── requirements.txt
 └── pytest.ini
 ```
+
+## 10. About the author
+
+<img src="docs/author.png" alt="Soumil Chhabra" width="120" align="left">
+
+**Soumil Chhabra**: final-year BSc Honours in Computer Science (Minor in Management, Co-op) at
+UBC Okanagan, graduating in 2027.
+
+- President of the Computer Science Course Union (CSCU)
+- Teaching Assistant
+- Residence Advisor
+
+[LinkedIn](https://www.linkedin.com/in/soumilchhabra) · [GitHub](https://github.com/SoumilChhabra)
+
+<br clear="left">
