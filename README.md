@@ -319,15 +319,11 @@ Everything else in this repository is an **`EXTENSION`** (see [Beyond the plan](
 
 ## 10. About the author
 
-<img src="docs/author.png" alt="Soumil Chhabra" width="120" align="left">
+<img src="docs/author.png" alt="Soumil Chhabra" width="110" align="left">
 
-**Soumil Chhabra**: final-year BSc Honours in Computer Science (Minor in Management, Co-op) at
-UBC Okanagan, graduating in 2027.
-
-- President of the Computer Science Course Union (CSCU)
-- Teaching Assistant
-- Residence Advisor
-
+**Soumil Chhabra**<br>
+Final-year BSc Honours in Computer Science (Minor in Management, Co-op), UBC Okanagan, graduating 2027<br>
+President of the Computer Science Course Union (CSCU) · Teaching Assistant · Residence Advisor<br>
 [LinkedIn](https://www.linkedin.com/in/soumilchhabra) · [GitHub](https://github.com/SoumilChhabra)
 
 <br clear="left">
